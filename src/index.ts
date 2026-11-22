@@ -1,3 +1,5 @@
+import photoRoute from "./route/photo.routes.js"
+
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -13,6 +15,7 @@ app.get("/", (req: Request, res: Response) => {
   res.json({ message: "TypeScript Node.js backend is running!" });
 });
 
+app.use("/api",photoRoute)
 const startServer = async () => {
   try {
     // 1. Verify database connection first

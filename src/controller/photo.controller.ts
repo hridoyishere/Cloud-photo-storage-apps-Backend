@@ -1,36 +1,27 @@
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import pool from "../config/db";
+import { streamUpload } from "../middleware/Upload_to_cloudinary";
 import { extractPhotoMetadata } from "../services/metadata.service";
-import { uploadToCloudinary } from "../services/cloudinary.service";
-import { v2 as cloudinary } from "cloudinary";
 
-export const uploadPhoto = async (
-  req: Request,
-  res: Response
-): Promise<void> => {
-  let cloudinaryPublicId: string | null = null;
-
+export const uploadPhoto = async (req: Request, res: Response) => {
   try {
+    // 2. Check for the file (critical)
     if (!req.file) {
-      res.status(400).json({
+      return res.status(400).json({
         success: false,
-        message: "Please select a photo",
+        message: "Doctor image is required",
       });
-      return;
     }
 
-    // Your authentication middleware must provide this ID.
-    const userId = req.user.id;
+    // for now demo
+    const userId = "550e8400-e29b-41d4-a716-446655440000";
 
-    // 1. Extract metadata
+    // Metedata
     const metadata = await extractPhotoMetadata(req.file.buffer);
 
-    // 2. Upload image to Cloudinary
-    const cloudinaryResult = await uploadToCloudinary(
-      req.file.buffer
-    );
-
-    cloudinaryPublicId = cloudinaryResult.public_id;
+    // 3. AWAIT the upload
+    const uploadResult: any = await streamUpload(req.file, "cloud_photos");
+    const finalImageUrl = uploadResult.secure_url;
 
     // 3. Save photo information in PostgreSQL
     const query = `
@@ -78,9 +69,9 @@ export const uploadPhoto = async (
       req.file.size,
       req.file.mimetype,
 
-      cloudinaryResult.public_id,
-      cloudinaryResult.secure_url,
-      cloudinaryResult.format,
+      uploadResult.public_id,
+      uploadResult.secure_url,
+      uploadResult.format,
 
       metadata.cameraMake,
       metadata.cameraModel,
@@ -107,22 +98,11 @@ export const uploadPhoto = async (
       message: "Photo uploaded successfully",
       photo: result.rows[0],
     });
-
   } catch (error) {
-    console.error("Photo upload error:", error);
-
-    // Remove Cloudinary image if database insertion failed.
-    if (cloudinaryPublicId) {
-      try {
-        await cloudinary.uploader.destroy(cloudinaryPublicId);
-      } catch (cleanupError) {
-        console.error("Cloudinary cleanup failed:", cleanupError);
-      }
-    }
-
+    console.error("Error adding doctor:", error);
     res.status(500).json({
       success: false,
-      message: "Failed to upload photo",
+      message: "Internal server error",
     });
   }
 };

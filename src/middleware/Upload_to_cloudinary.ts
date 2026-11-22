@@ -1,26 +1,17 @@
-import multer from "multer";
+import { v2 as cloudinary } from "cloudinary";
 
-const storage = multer.memoryStorage();
-
-export const photoUpload = multer({
-  storage,
-  limits: {
-    fileSize: 20 * 1024 * 1024, // 20 MB
-    files: 1,
-  },
-  fileFilter: (_req, file, callback) => {
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "image/heic",
-      "image/heif",
-    ];
-
-    if (!allowedTypes.includes(file.mimetype)) {
-      return callback(new Error("Unsupported image format"));
+export const streamUpload = (file: { buffer: any }, username: any) => {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.buffer) {
+      return reject(new Error("No file buffer provided"));
     }
-
-    callback(null, true);
-  },
-});
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: username },
+      (error, result) => {
+        if (result) resolve(result);
+        else reject(error);
+      },
+    );
+    stream.end(file.buffer);
+  });
+};

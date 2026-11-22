@@ -1,5 +1,3 @@
-import exifr from "exifr";
-
 export interface PhotoMetadata {
   cameraMake: string | null;
   cameraModel: string | null;
@@ -44,6 +42,9 @@ export const extractPhotoMetadata = async (
   };
 
   try {
+    const exifr = eval("require")("exifr") as {
+      parse: (input: Buffer) => Promise<Record<string, any> | null>;
+    };
     const data = await exifr.parse(buffer);
 
     if (!data) return emptyMetadata;
