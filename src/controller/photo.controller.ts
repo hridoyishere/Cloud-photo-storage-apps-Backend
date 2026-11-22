@@ -106,3 +106,26 @@ export const uploadPhoto = async (req: Request, res: Response) => {
     });
   }
 };
+
+
+export const getPhotos = async (req: Request, res: Response) => {
+  try {
+    const query = `
+      SELECT * FROM photos
+      ORDER BY date_taken DESC
+    `;
+
+    const result = await pool.query(query);
+
+    res.status(200).json({
+      success: true,
+      photos: result.rows,
+    });
+  } catch (error) {
+    console.error("Error fetching photos:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};
