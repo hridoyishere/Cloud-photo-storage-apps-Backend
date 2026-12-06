@@ -6,6 +6,7 @@ import { extractPhotoMetadata } from "../services/metadata.service";
 export const uploadPhoto = async (req: Request, res: Response) => {
   try {
     // 2. Check for the file (critical)
+    console.log("Req found!")
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -93,7 +94,7 @@ export const uploadPhoto = async (req: Request, res: Response) => {
 
     const result = await pool.query(query, values);
 
-    res.status(201).json({
+    res.status(200).json({
       success: true,
       message: "Photo uploaded successfully",
       photo: result.rows[0],
