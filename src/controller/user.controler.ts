@@ -38,8 +38,17 @@ export async function createUser(req: Request, res: Response) {
       [name, email, passwordHash, phone ?? null],
     );
 
+    const token = jwt.sign(
+      { sub: result.rows[0].id, email: result.rows[0].email },
+      JWT_SECRET,
+      {
+        expiresIn: "7d",
+      },
+    );
+
     return res.status(201).json({
       message: "User created successfully",
+      token,
       user: result.rows[0],
     });
   } catch (err) {
@@ -52,7 +61,6 @@ export async function createUser(req: Request, res: Response) {
 export async function login(req: Request, res: Response) {
   try {
     const { email, password } = req.body;
-
     if (!email || !password) {
       return res
         .status(400)
